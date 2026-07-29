@@ -3,6 +3,9 @@ import { createClient } from '@/lib/supabase/server'
 import { PortalHeader } from '@/components/PortalHeader'
 import { ViewerEmailProvider } from '@/lib/ViewerEmailContext'
 import { isAuthorizedDownloader } from '@/lib/downloadAccess'
+import { SelectionProvider } from '@/lib/SelectionContext'
+import { BulkDownloadBar } from '@/components/BulkDownloadBar'
+import { SelectionModeBanner } from '@/components/SelectionModeBanner'
 
 export default async function TeamPortalLayout({
   children,
@@ -20,8 +23,12 @@ export default async function TeamPortalLayout({
 
   return (
     <ViewerEmailProvider userId={user.id} email={user.email} canDownload={canDownload}>
-      <PortalHeader email={user.email} canManageAccess={canDownload} />
-      {children}
+      <SelectionProvider>
+        <PortalHeader email={user.email} canManageAccess={canDownload} canBulkDownload={canDownload} />
+        {canDownload && <SelectionModeBanner />}
+        {children}
+        {canDownload && <BulkDownloadBar />}
+      </SelectionProvider>
     </ViewerEmailProvider>
   )
 }

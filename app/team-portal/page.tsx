@@ -9,10 +9,12 @@ import { Dialog } from '@/components/Dialog'
 import { Toast } from '@/components/Toast'
 import { FolderCard, FolderCardSkeleton, type FolderItem } from '@/components/FolderCard'
 import { useViewer } from '@/lib/ViewerEmailContext'
+import { useSelection } from '@/lib/SelectionContext'
 
 export default function TeamPortalPage() {
   const router = useRouter()
   const { userId, canDownload: isAuthorized } = useViewer()
+  const selection = useSelection()
   const [folders, setFolders] = useState<FolderItem[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -349,6 +351,9 @@ export default function TeamPortalPage() {
               onRename={() => openRename(folder)}
               onDelete={() => openDelete(folder)}
               createdByLabel={creatorLabels[folder.id] ?? null}
+              selectable={selection.active}
+              selected={selection.isFolderSelected(folder.id)}
+              onToggleSelect={() => selection.toggleFolder(folder.id, folder.name)}
             />
           ))}
         </div>

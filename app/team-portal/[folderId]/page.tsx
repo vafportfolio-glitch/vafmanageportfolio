@@ -11,6 +11,7 @@ import { FolderCard, FolderCardSkeleton, FolderIcon, type FolderItem } from '@/c
 import { FileCard, type FileItem } from '@/components/FileCard'
 import { UploadDialog } from '@/components/UploadDialog'
 import { useViewer } from '@/lib/ViewerEmailContext'
+import { useSelection } from '@/lib/SelectionContext'
 
 function getExtension(name: string) {
   const i = name.lastIndexOf('.')
@@ -23,6 +24,7 @@ export default function FolderDetailPage() {
   const folderId = params.folderId as string
   const supabase = createClient()
   const { userId, canDownload: isAuthorized } = useViewer()
+  const selection = useSelection()
 
   type FolderNode = FolderItem & { parent_id: string | null }
   const [folder, setFolder] = useState<FolderNode | null>(null)
@@ -366,6 +368,9 @@ export default function FolderDetailPage() {
                       onDelete={() => openDelete(sf)}
                       onClick={() => router.push(`/team-portal/${sf.id}`)}
                       createdByLabel={creatorLabels[sf.id] ?? null}
+                      selectable={selection.active}
+                      selected={selection.isFolderSelected(sf.id)}
+                      onToggleSelect={() => selection.toggleFolder(sf.id, sf.name)}
                     />
                   ))}
                 </div>
@@ -386,6 +391,9 @@ export default function FolderDetailPage() {
                       onRename={() => openRenameFile(f)}
                       onDelete={() => openDeleteFile(f)}
                       uploadedByLabel={creatorLabels[f.id] ?? null}
+                      selectable={selection.active}
+                      selected={selection.isFileSelected(f.id)}
+                      onToggleSelect={() => selection.toggleFile(f.id, f.name + getExtension(f.original_name))}
                     />
                   ))}
                 </div>

@@ -155,6 +155,9 @@ export function FolderCard({
   onClick,
   fileCount,
   createdByLabel,
+  selectable,
+  selected,
+  onToggleSelect,
 }: {
   folder: FolderItem
   onRename: () => void
@@ -162,6 +165,9 @@ export function FolderCard({
   onClick?: () => void
   fileCount?: number
   createdByLabel?: string | null
+  selectable?: boolean
+  selected?: boolean
+  onToggleSelect?: () => void
 }) {
   return (
     <div
@@ -170,7 +176,7 @@ export function FolderCard({
         background: 'rgba(18, 22, 20, 0.55)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
-        border: '1px solid rgba(255,255,255,0.04)',
+        border: selected ? '1px solid rgba(55,202,55,0.5)' : '1px solid rgba(255,255,255,0.04)',
         boxShadow:
           '0 2px 20px -8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
       }}
@@ -181,15 +187,37 @@ export function FolderCard({
       }}
       onMouseLeave={e => {
         const el = e.currentTarget
-        el.style.borderColor = 'rgba(255,255,255,0.04)'
+        el.style.borderColor = selected ? 'rgba(55,202,55,0.5)' : 'rgba(255,255,255,0.04)'
         el.style.background = 'rgba(18, 22, 20, 0.55)'
       }}
       onClick={onClick}
     >
-      <FolderMenu onRename={onRename} onDelete={onDelete} />
+      {selectable ? (
+        <button
+          onClick={e => { e.stopPropagation(); onToggleSelect?.() }}
+          className="absolute top-3 right-3 h-7 rounded-lg flex items-center gap-1.5 px-2.5 z-10 transition-all duration-150"
+          style={{
+            background: selected ? 'var(--gradient-green)' : 'rgba(255,255,255,0.08)',
+            border: selected ? 'none' : '1px solid rgba(255,255,255,0.25)',
+            color: selected ? 'var(--fg-on-brand)' : 'var(--fg-secondary)',
+          }}
+          aria-label={selected ? 'Deselect this category' : 'Select this category'}
+        >
+          {selected ? (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+              <path d="M20 6 9 17l-5-5" stroke="var(--fg-on-brand)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <span className="w-3 h-3 rounded-sm shrink-0" style={{ border: '1.5px solid rgba(255,255,255,0.4)' }} />
+          )}
+          <span className="text-[11px] font-medium">{selected ? 'Selected' : 'Select'}</span>
+        </button>
+      ) : (
+        <FolderMenu onRename={onRename} onDelete={onDelete} />
+      )}
       <FolderIcon />
       <span
-        className="block text-sm font-semibold mt-3 truncate leading-snug pr-5"
+        className={`block text-sm font-semibold mt-3 truncate leading-snug ${selectable ? 'pr-20' : 'pr-5'}`}
         style={{ color: 'var(--fg-primary)' }}
       >
         {folder.name}

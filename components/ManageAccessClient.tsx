@@ -232,26 +232,6 @@ export function ManageAccessClient({
         visible={toast.visible}
         onClose={() => setToast({ visible: false, message: '' })}
       />
-
-      <style>{`
-        .manage-access-scroll::-webkit-scrollbar {
-          width: 8px;
-        }
-        .manage-access-scroll::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .manage-access-scroll::-webkit-scrollbar-thumb {
-          background: rgba(255,255,255,0.12);
-          border-radius: 999px;
-        }
-        .manage-access-scroll::-webkit-scrollbar-thumb:hover {
-          background: rgba(255,255,255,0.22);
-        }
-        .manage-access-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: rgba(255,255,255,0.12) transparent;
-        }
-      `}</style>
     </div>
   )
 }

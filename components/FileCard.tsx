@@ -157,11 +157,17 @@ export function FileCard({
   onRename,
   onDelete,
   uploadedByLabel,
+  selectable,
+  selected,
+  onToggleSelect,
 }: {
   file: FileItem
   onRename: () => void
   onDelete: () => void
   uploadedByLabel?: string | null
+  selectable?: boolean
+  selected?: boolean
+  onToggleSelect?: () => void
 }) {
   const [copied, setCopied] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -214,7 +220,7 @@ export function FileCard({
           background: 'rgba(18, 22, 20, 0.55)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          border: '1px solid rgba(255,255,255,0.04)',
+          border: selected ? '1px solid rgba(55,202,55,0.5)' : '1px solid rgba(255,255,255,0.04)',
           boxShadow: '0 2px 20px -8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
         }}
         onMouseEnter={e => {
@@ -222,7 +228,7 @@ export function FileCard({
           e.currentTarget.style.background = 'rgba(24, 28, 26, 0.7)'
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)'
+          e.currentTarget.style.borderColor = selected ? 'rgba(55,202,55,0.5)' : 'rgba(255,255,255,0.04)'
           e.currentTarget.style.background = 'rgba(18, 22, 20, 0.55)'
         }}
       >
@@ -235,6 +241,28 @@ export function FileCard({
           {isImage(file.mime_type) && <ImagePreview fileId={file.id} name={displayName} />}
           {isPdf(file.mime_type) && <PdfPreview fileId={file.id} name={displayName} />}
           {isSpreadsheet(file.mime_type) && <SpreadsheetPreview name={displayName} ext={ext} />}
+
+          {selectable && (
+            <button
+              onClick={e => { e.stopPropagation(); onToggleSelect?.() }}
+              className="absolute top-2 right-2 h-6 rounded-lg flex items-center gap-1 px-2 z-10 transition-all duration-150"
+              style={{
+                background: selected ? 'var(--gradient-green)' : 'rgba(0,0,0,0.55)',
+                border: selected ? 'none' : '1px solid rgba(255,255,255,0.4)',
+                color: selected ? 'var(--fg-on-brand)' : 'white',
+              }}
+              aria-label={selected ? 'Deselect this file' : 'Select this file'}
+            >
+              {selected ? (
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+                  <path d="M20 6 9 17l-5-5" stroke="var(--fg-on-brand)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ border: '1.5px solid rgba(255,255,255,0.6)' }} />
+              )}
+              <span className="text-[10px] font-medium">{selected ? 'Selected' : 'Select'}</span>
+            </button>
+          )}
 
           {/* Hover overlay for clickable types */}
           {clickable && (
@@ -280,6 +308,7 @@ export function FileCard({
           </div>
 
           {/* Menu */}
+          {!selectable && (
           <div ref={menuRef} className="relative shrink-0">
             <button
               onClick={() => setMenuOpen(v => !v)}
@@ -328,6 +357,7 @@ export function FileCard({
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
 
