@@ -29,7 +29,7 @@ export default async function ManageAccessPage() {
     { data: allFolders },
     { data: allFiles },
   ] = await Promise.all([
-    supabase.from('profiles').select('id, email').order('email', { ascending: true }),
+    supabase.from('profiles').select('id, email, approved').order('email', { ascending: true }),
     supabase.from('download_access').select('user_id'),
     supabase.from('folders').select('id, name, parent_id, created_by, created_at'),
     supabase.from('files').select('id, name, original_name, folder_id, uploaded_by, created_at, mime_type'),
@@ -37,6 +37,8 @@ export default async function ManageAccessPage() {
 
   const authorizedIds = (access ?? []).map(a => a.user_id)
   const emailById = new Map((profiles ?? []).map(p => [p.id, p.email]))
+  const approvedProfiles = (profiles ?? []).filter(p => p.approved)
+  const pendingProfiles = (profiles ?? []).filter(p => !p.approved)
 
   const activityItems: ActivityItem[] = [
     ...(allFolders ?? []).map(f => ({
@@ -62,7 +64,8 @@ export default async function ManageAccessPage() {
 
   return (
     <ManageAccessClient
-      profiles={profiles ?? []}
+      profiles={approvedProfiles}
+      pendingProfiles={pendingProfiles}
       initialAuthorizedIds={authorizedIds}
       currentUserId={user.id}
       activityItems={activityItems}

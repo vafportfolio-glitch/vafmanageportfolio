@@ -3,6 +3,10 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { isApprovedUser } from '@/lib/approval'
+
+const PENDING_APPROVAL_MESSAGE =
+  "Your account hasn't been approved yet. An admin needs to approve you before you can sign in."
 
 export async function loginOrRegister(email: string, password: string): Promise<{ error?: string }> {
   // Admin client — can list users to check existence
@@ -31,16 +35,24 @@ export async function loginOrRegister(email: string, password: string): Promise<
 
   if (exists) {
     // User exists — sign in only, wrong password = clear error
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) return { error: 'Incorrect password. Please try again.' }
+    if (data.user && !(await isApprovedUser(supabase, data.user.id))) {
+      await supabase.auth.signOut()
+      return { error: PENDING_APPROVAL_MESSAGE }
+    }
     return {}
   } else {
     // New user — sign up then sign in
     const { error: signUpError } = await supabase.auth.signUp({ email, password })
     if (signUpError) return { error: signUpError.message }
-    // Sign in immediately after signup
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+    // Sign in immediately after signup so we have a session to check approval with
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
     if (signInError) return { error: signInError.message }
+    if (data.user && !(await isApprovedUser(supabase, data.user.id))) {
+      await supabase.auth.signOut()
+      return { error: PENDING_APPROVAL_MESSAGE }
+    }
     return {}
   }
 }
