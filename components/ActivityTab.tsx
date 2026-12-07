@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
-import { Folder, FolderTree, FileText, Eye, Download, FolderOpen } from 'lucide-react'
+import { Folder, FolderTree, FileText, Eye, Download, FolderOpen, ChevronDown, Search, Check, X } from 'lucide-react'
 import { Lightbox } from '@/components/Lightbox'
 import { triggerDownload } from '@/lib/triggerDownload'
 import { isImage, isPdf } from '@/lib/fileTypes'
@@ -81,8 +81,58 @@ function ActionButton({
 export function ActivityTab({ items, profiles }: { items: ActivityItem[]; profiles: Profile[] }) {
   const router = useRouter()
   const [selectedUserId, setSelectedUserId] = useState('')
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [uploaderQuery, setUploaderQuery] = useState('')
   const [previewItem, setPreviewItem] = useState<ActivityItem | null>(null)
   const [pdfItem, setPdfItem] = useState<ActivityItem | null>(null)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const countByUserId = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const item of items) {
+      if (item.creatorId) {
+        counts.set(item.creatorId, (counts.get(item.creatorId) ?? 0) + 1)
+      }
+    }
+    return counts
+  }, [items])
+
+  const selectedProfile = profiles.find(p => p.id === selectedUserId) ?? null
+  const trimmedQuery = uploaderQuery.trim().toLowerCase()
+  const matchingProfiles = trimmedQuery
+    ? profiles.filter(p => maskEmail(p.email).toLowerCase().includes(trimmedQuery))
+    : profiles
+
+  useEffect(() => {
+    if (!dropdownOpen) return
+    searchInputRef.current?.focus()
+
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false)
+        setUploaderQuery('')
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false)
+        setUploaderQuery('')
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [dropdownOpen])
+
+  function selectUploader(userId: string) {
+    setSelectedUserId(userId)
+    setDropdownOpen(false)
+    setUploaderQuery('')
+  }
 
   const filtered = selectedUserId
     ? items.filter(i => i.creatorId === selectedUserId)
@@ -94,22 +144,134 @@ export function ActivityTab({ items, profiles }: { items: ActivityItem[]; profil
 
   return (
     <div>
-      <div className="mb-4">
-        <select
-          value={selectedUserId}
-          onChange={e => setSelectedUserId(e.target.value)}
-          className="w-full h-10 px-3.5 rounded-xl text-sm outline-none transition-all duration-200"
+      <div ref={dropdownRef} className="relative mb-4">
+        <button
+          type="button"
+          onClick={() => {
+            setDropdownOpen(prev => {
+              if (prev) setUploaderQuery('')
+              return !prev
+            })
+          }}
+          className="w-full h-10 px-3.5 rounded-xl text-sm flex items-center justify-between gap-2 outline-none transition-all duration-200"
           style={{
             background: 'var(--bg-surface)',
             color: 'var(--fg-primary)',
-            border: '1px solid var(--border-default)',
+            border: dropdownOpen ? '1px solid var(--brand-green-400)' : '1px solid var(--border-default)',
           }}
         >
-          <option value="">All uploaders</option>
-          {profiles.map(p => (
-            <option key={p.id} value={p.id}>{maskEmail(p.email)}</option>
-          ))}
-        </select>
+          <span className="truncate">
+            {selectedProfile ? maskEmail(selectedProfile.email) : 'All uploaders'}
+          </span>
+          <span className="flex items-center gap-1.5 shrink-0">
+            {selectedProfile && (
+              <span
+                role="button"
+                tabIndex={-1}
+                aria-label="Clear uploader filter"
+                onClick={e => {
+                  e.stopPropagation()
+                  selectUploader('')
+                }}
+                className="p-0.5 rounded hover:bg-white/10 transition-colors"
+                style={{ color: 'var(--fg-muted)' }}
+              >
+                <X size={13} />
+              </span>
+            )}
+            <ChevronDown
+              size={15}
+              className="transition-transform duration-150"
+              style={{
+                color: 'var(--fg-muted)',
+                transform: dropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+              }}
+            />
+          </span>
+        </button>
+
+        {dropdownOpen && (
+          <div
+            className="absolute left-0 right-0 mt-1.5 rounded-xl overflow-hidden z-30 shadow-2xl"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid rgba(255,255,255,0.1)',
+            }}
+          >
+            <div
+              className="flex items-center gap-2 px-3 py-2"
+              style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <Search size={14} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={uploaderQuery}
+                onChange={e => setUploaderQuery(e.target.value)}
+                placeholder="Search uploaders..."
+                className="w-full bg-transparent text-sm outline-none"
+                style={{ color: 'var(--fg-primary)', outline: 'none' }}
+              />
+              {uploaderQuery && (
+                <button
+                  type="button"
+                  onClick={() => setUploaderQuery('')}
+                  className="p-0.5 rounded hover:bg-white/10 transition-colors"
+                  style={{ color: 'var(--fg-muted)' }}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="manage-access-scroll max-h-60 overflow-y-auto py-1">
+              {!trimmedQuery && (
+                <button
+                  type="button"
+                  onClick={() => selectUploader('')}
+                  className="w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors hover:bg-white/5"
+                  style={{
+                    color: selectedUserId === '' ? 'var(--brand-green-400)' : 'var(--fg-primary)',
+                  }}
+                >
+                  <span className="truncate">All uploaders</span>
+                  <span className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{items.length}</span>
+                    {selectedUserId === '' && <Check size={14} />}
+                  </span>
+                </button>
+              )}
+
+              {matchingProfiles.length === 0 ? (
+                <p className="px-3.5 py-3 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                  No matching uploaders.
+                </p>
+              ) : (
+                matchingProfiles.map(p => {
+                  const isSelected = p.id === selectedUserId
+                  const count = countByUserId.get(p.id) ?? 0
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => selectUploader(p.id)}
+                      className="w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors hover:bg-white/5"
+                      style={{
+                        color: isSelected ? 'var(--brand-green-400)' : 'var(--fg-primary)',
+                      }}
+                    >
+                      <span className="truncate">{maskEmail(p.email)}</span>
+                      <span className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>{count}</span>
+                        {isSelected && <Check size={14} />}
+                      </span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <div
