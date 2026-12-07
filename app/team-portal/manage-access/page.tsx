@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/supabase/fetchAll'
 import { isAuthorizedDownloader } from '@/lib/downloadAccess'
 import { ManageAccessClient } from '@/components/ManageAccessClient'
 import type { ActivityItem } from '@/components/ActivityTab'
@@ -31,8 +32,20 @@ export default async function ManageAccessPage() {
   ] = await Promise.all([
     supabase.from('profiles').select('id, email, approved').order('email', { ascending: true }),
     supabase.from('download_access').select('user_id'),
-    supabase.from('folders').select('id, name, parent_id, created_by, created_at'),
-    supabase.from('files').select('id, name, original_name, folder_id, uploaded_by, created_at, mime_type'),
+    fetchAllRows(() =>
+      supabase
+        .from('folders')
+        .select('id, name, parent_id, created_by, created_at')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from('files')
+        .select('id, name, original_name, folder_id, uploaded_by, created_at, mime_type')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+    ),
   ])
 
   const authorizedIds = (access ?? []).map(a => a.user_id)

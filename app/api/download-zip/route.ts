@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import JSZip from 'jszip'
 import { createClient } from '@/lib/supabase/server'
+import { fetchAllRows } from '@/lib/supabase/fetchAll'
 import { isAuthorizedDownloader } from '@/lib/downloadAccess'
 
 interface FolderRow { id: string; name: string; parent_id: string | null }
@@ -42,8 +43,12 @@ export async function POST(request: NextRequest) {
   }
 
   const [{ data: allFolders }, { data: allFiles }] = await Promise.all([
-    supabase.from('folders').select('id, name, parent_id'),
-    supabase.from('files').select('id, name, original_name, folder_id, file_url'),
+    fetchAllRows<FolderRow>(() =>
+      supabase.from('folders').select('id, name, parent_id').order('id', { ascending: true })
+    ),
+    fetchAllRows<FileRow>(() =>
+      supabase.from('files').select('id, name, original_name, folder_id, file_url').order('id', { ascending: true })
+    ),
   ])
 
   const foldersById = new Map<string, FolderRow>((allFolders ?? []).map((f: FolderRow) => [f.id, f]))
